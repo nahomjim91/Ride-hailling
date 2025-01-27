@@ -63,12 +63,14 @@ class PassengerController extends Controller
                     'errors' => $validator->errors()
                 ], 422);
             }
-
+            $request['api_key'] = Passenger::generateApiKey();
+            // $validated['api_key'] = Passenger::generateApiKey();
             $passenger = Passenger::create($request->all());
 
             return response()->json([
                 'success' => true,
                 'message' => 'Passenger created successfully',
+                
                 'passenger' => $passenger->only([
                     'id',
                     'first_name',
@@ -78,6 +80,7 @@ class PassengerController extends Controller
                     'email',
                     'created_at',
                     'payment_method',
+                    'api_key'
                 ])
             ], 201);
         } catch (\Exception $e) {

@@ -24,11 +24,6 @@ class ProfilePhotoController extends Controller
                 
                 // Get the URL for the stored image
                 $url = Storage::url($path);
-                
-                // Update the passenger's profile photo in database
-                // $passenger = Passenger::find($request->passenger_id);
-                // $passenger->profile_photo = $url;
-                // $passenger->save();
 
                 return response()->json([
                     'success' => true,

@@ -18,20 +18,18 @@ Route::get('/user', function () {
 
 Route::post('upload-profile-photo', [ProfilePhotoController::class, 'store']);
 
+Route::post('/passenger', [PassengerController::class, 'store']);
 Route::prefix('passenger')->group(function () {
     Route::get('/', [PassengerController::class, 'index']);
-    Route::post('/', [PassengerController::class, 'store']);
     Route::get('/{id}', [PassengerController::class, 'show']);
     Route::put('/{id}', [PassengerController::class, 'update']);
     Route::delete('/{id}', [PassengerController::class, 'destroy']);
 });
 
-// Route::prefix('get_Driver')->group(function() {
-//     Route::get('/', [DriverController::class, 'index']);
-// });
 
 
 Route::prefix('driver')->group(function () {
+    Route::get('/passenger/{id}', [PassengerController::class, 'show']);
     Route::post('/get_driver', [DriverController::class, 'findNearbyDrivers']);
     Route::get('/get_driver/{id}', [DriverController::class, 'findDriverById']);
     Route::get('/get_driver_coordinates/{id}', [DriverController::class, 'driverCoordinates']);
@@ -54,3 +52,10 @@ Route::get('/ride-requests/{id}', [RideRequestController::class, 'show']);
 Route::get('/ride-requests/accepted/{id}', [RideRequestController::class, 'showAccepted']);
 Route::put('/ride-requests/start/{id}', [RideRequestController::class, 'startRide']);
 Route::put('/ride-requests/end/{id}', [RideRequestController::class, 'endRide']);
+
+use App\Http\Controllers\SaveplaceController;
+
+Route::post('/passengers/{passengerId}/saveplaces', [SaveplaceController::class, 'store']);
+Route::put('/saveplaces/{saveplaceId}', [SaveplaceController::class, 'update']);
+Route::delete('/saveplaces/{saveplaceId}', [SaveplaceController::class, 'destroy']);
+Route::get('/passengers/{passengerId}/saveplaces', [SaveplaceController::class, 'index']);
