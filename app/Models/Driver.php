@@ -40,4 +40,21 @@ class Driver extends Model
     {
         return $this->hasOne(DriverCoordinate::class, 'driver_id', 'driver_id');
     }
+
+    
+    public function documents()
+    {
+        return $this->hasOne(DriverDocument::class);
+    }
+
+    public function status()
+    {
+        return $this->hasOne(DriverStatus::class);
+    }
+
+    public function rides()
+    {
+        return $this->hasMany(RideRequest::class);
+    }
+    
 }

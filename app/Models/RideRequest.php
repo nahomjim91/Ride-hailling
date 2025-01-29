@@ -21,4 +21,14 @@ class RideRequest extends Model
         'stops',              
         'status',             
     ];
+
+    public function passenger()
+    {
+        return $this->belongsTo(Passenger::class);
+    }
+
+    public function driver()
+    {
+        return $this->belongsTo(Driver::class);
+    }
 }

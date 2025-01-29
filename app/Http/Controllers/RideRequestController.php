@@ -46,7 +46,7 @@ class RideRequestController extends Controller
             ],
         ];
 
-        // Call the sendRequest method and pass the data as a request
+
         $request = new Request();
         $request->replace($tempRequestData);
 
@@ -73,7 +73,6 @@ class RideRequestController extends Controller
         ]);
 
 
-        // Save the ride request in the database
         $rideRequest = RideRequest::create([
             'passenger_id' => $validated['passenger_id'],
             'driver_id' => $validated['driver_id'],
@@ -83,35 +82,31 @@ class RideRequestController extends Controller
             'payment_method' => $validated['request_data']['payment_method'],
             'car_type' => $validated['request_data']['car_type'],
             'stops' => json_encode($validated['request_data']['stops_places'] ?? []),
-            'status' => 'pending', // Default status
+            'status' => 'pending',
         ]);
 
-
-        // Notify the first driver via Pusher
 
         return response()->json(['message' => 'Ride request sent!', 'rideRequest' => $rideRequest], 201);
     }
 
-    // Reassign the ride request to the next driver
+
     public function reassignRequest(Request $request, $id)
     {
         $request->validate([
             'driver_id' => 'required|exists:drivers,driver_id',
         ]);
 
-        // Find the ride request
         $rideRequest = RideRequest::findOrFail($id);
 
-        // Reassign to the next driver
         $rideRequest->update([
             'driver_id' => $request->driver_id,
-            'status' => 'pending', // Reset status to pending
+            'status' => 'pending',
         ]);
 
         return response()->json($rideRequest);
     }
 
-    // Update the ride request status (accepted/rejected)
+
     public function update(Request $request, $id)
     {
         $request->validate([
@@ -119,10 +114,8 @@ class RideRequestController extends Controller
             'status' => 'required|in:accepted,rejected',
         ]);
 
-        // Find the ride request
         $rideRequest = RideRequest::findOrFail($id);
 
-        // Update the status
         $rideRequest->update([
             'driver_id' => $request->driver_id,
             'status' => $request->status,
@@ -131,13 +124,11 @@ class RideRequestController extends Controller
         return response()->json($rideRequest);
     }
 
-    // Get the status of a ride request
     public function show($id)
     {
         $rideRequest = RideRequest::findOrFail($id);
         return response()->json($rideRequest);
     }
-    // Get all pending ride requests (for drivers)
     public function pendingRequests($id)
     {
         Log::info('Pending requests');
@@ -146,7 +137,10 @@ class RideRequestController extends Controller
             $requests = RideRequest::where('status', 'pending')
                 ->where('driver_id', $id)
                 ->get();
-            return response()->json($requests);
+            if (count($requests) > 0) {
+                return response()->json($requests[0]);
+            }
+            return response()->json([], 404);
         } catch (\Exception $e) {
             Log::error('Error fetching pending requests:', ['error' => $e->getMessage()]);
             return response()->json(['error' => 'Internal Server Error'], 500);
@@ -155,13 +149,13 @@ class RideRequestController extends Controller
     public function showAccepted($id)
     {
         try {
-            // Fetch the latest accepted ride request for the given driver ID
+
             $request = RideRequest::where('status', 'accepted')
                 ->where('driver_id', $id)
-                ->latest() // Order by created_at in descending order
-                ->first(); // Retrieve only the latest record
+                ->latest()
+                ->first();
 
-            // Check if a request was found
+
             if ($request) {
                 return response()->json($request);
             } else {
@@ -178,10 +172,10 @@ class RideRequestController extends Controller
             'driver_id' => 'required|exists:drivers,driver_id',
         ]);
 
-        // Find the ride request
+
         $rideRequest = RideRequest::findOrFail($id);
 
-        // Update the status to "ended"
+
         $rideRequest->update([
             'driver_id' => $request->driver_id,
             'status' => 'ended',
@@ -189,34 +183,51 @@ class RideRequestController extends Controller
 
         return response()->json($rideRequest);
     }
+    public function cancelRide(Request $request, $id)
+    {
+        $request->validate([
+            'driver_id' => 'required|exists:drivers,driver_id',
+        ]);
+
+
+        $rideRequest = RideRequest::findOrFail($id);
+
+
+        $rideRequest->update([
+            'driver_id' => $request->driver_id,
+            'status' => 'canceled',
+        ]);
+
+        return response()->json($rideRequest);
+    }
     public function startRide(Request $request, $id)
-{
-    // Validate the request
-    $request->validate([
-        'driver_id' => 'required|exists:drivers,driver_id',
-    ]);
+    {
 
-    // Find the ride request
-    $rideRequest = RideRequest::findOrFail($id);
+        $request->validate([
+            'driver_id' => 'required|exists:drivers,driver_id',
+        ]);
 
-    // Check if the ride request is already started or completed
-    if ($rideRequest->status === 'started') {
-        return response()->json(['message' => 'Ride is already started.'], 400);
+
+        $rideRequest = RideRequest::findOrFail($id);
+
+
+        if ($rideRequest->status === 'started') {
+            return response()->json(['message' => 'Ride is already started.'], 400);
+        }
+
+        if ($rideRequest->status === 'ended') {
+            return response()->json(['message' => 'Ride is already completed.'], 400);
+        }
+
+
+        $rideRequest->update([
+            'driver_id' => $request->driver_id,
+            'status' => 'started',
+        ]);
+
+        return response()->json([
+            'message' => 'Ride started successfully!',
+            'rideRequest' => $rideRequest,
+        ]);
     }
-
-    if ($rideRequest->status === 'ended') {
-        return response()->json(['message' => 'Ride is already completed.'], 400);
-    }
-
-    // Update the status to "started"
-    $rideRequest->update([
-        'driver_id' => $request->driver_id,
-        'status' => 'started',
-    ]);
-
-    return response()->json([
-        'message' => 'Ride started successfully!',
-        'rideRequest' => $rideRequest,
-    ]);
-}
 }
